@@ -250,6 +250,24 @@ function fmtSize(v, unit){
   return v + ' ' + unit;
 }
 
+async function fetchRetry(url, opts, tries = 3){
+  let lastErr;
+  for(let i = 0; i < tries; i++){
+    try{
+      const r = await fetch(url, opts);
+      if(r.status === 502 || r.status === 503 || r.status === 504) throw new Error('wake');
+      return r;
+    }catch(e){
+      lastErr = e;
+      if(i < tries - 1){
+        showAlert('الموقع بيصحى دلوقتي (بياخد نص دقيقة أول مرة) — جاري إعادة المحاولة تلقائيًا…', true);
+        await new Promise(res => setTimeout(res, i === 0 ? 6000 : 12000));
+      }
+    }
+  }
+  throw lastErr;
+}
+
 async function resolve(){
   const url = $('#url').value.trim();
   if(!url){ showAlert('الصق لينك الفيديو الأول.'); return; }
@@ -259,7 +277,7 @@ async function resolve(){
   $('#go').disabled = true;
   $('#go').innerHTML = '<div class="spin"></div>';
   try{
-    const r = await fetch('/api/resolve', {
+    const r = await fetchRetry('/api/resolve', {
       method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({url})
     });
     const d = await r.json();
@@ -267,7 +285,7 @@ async function resolve(){
     state.info = d;
     renderResult(d);
   }catch(e){
-    showAlert('مش قادر أوصل للسيرفر. اتأكد من النت وجرب تاني.');
+    showAlert('مش قادر أوصل للسيرفر. لو أول مرة تفتح الموقع، استنى نص دقيقة (السيرفر بيصحى) وجرب تاني.');
   }finally{
     $('#go').disabled = false;
     $('#go').innerHTML = '<svg width="23" height="23" viewBox="0 0 24 24" fill="none"><path d="M12 3v11m0 0l-4.4-4.4M12 14l4.4-4.4" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17.5v1.2A2.3 2.3 0 006.3 21h11.4a2.3 2.3 0 002.3-2.3v-1.2" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>';
