@@ -265,22 +265,30 @@ def _get_json_any(url: str, timeout: int = 20):
     return _json.loads(txt[i:])
 
 
+def _jina_json(url: str, timeout: int = 9):
+    req = urllib.request.Request("https://r.jina.ai/" + url, headers=_UA)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        txt = r.read().decode("utf-8", "replace")
+    i = txt.find("{")
+    if i < 0:
+        raise ValueError("no json")
+    return _json.loads(txt[i:])
+
+
 def piped_streams(vid: str):
-    """Return raw piped stream json from the first healthy instance, or None."""
-    for base in PIPED_INSTANCES:
-        with _piped_lock:
-            if _piped_ok.get(base) is False:
-                continue
+    """First healthy Piped instance, or None. Bounded: 2 direct tries + 1 reader-proxy try."""
+    for idx, base in enumerate(PIPED_INSTANCES[:2]):
+        d = None
         try:
-            d = _get_json_any(f"{base}/streams/{vid}", timeout=7)
-            if d.get("videoStreams") or d.get("audioStreams"):
-                with _piped_lock:
-                    _piped_ok[base] = True
-                return base, d
+            d = _get_json(f"{base}/streams/{vid}", timeout=4)
         except Exception:
-            with _piped_lock:
-                _piped_ok[base] = False
-            continue
+            if idx == 0:
+                try:
+                    d = _jina_json(f"{base}/streams/{vid}", timeout=9)
+                except Exception:
+                    d = None
+        if d and (d.get("videoStreams") or d.get("audioStreams")):
+            return base, d
     return None
 
 
