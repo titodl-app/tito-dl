@@ -13,6 +13,7 @@ from pathlib import Path
 
 import subprocess
 import urllib.request
+import urllib.parse
 import urllib.error
 import json as _json
 
@@ -248,6 +249,21 @@ def _get_json(url: str, timeout: int = 20):
         return _json.loads(r.read().decode("utf-8", "replace"))
 
 
+def _get_json_any(url: str, timeout: int = 20):
+    """Direct first; if this host's IP is blocked, retry through a public reader proxy."""
+    try:
+        return _get_json(url, timeout)
+    except Exception:
+        pass
+    req = urllib.request.Request("https://r.jina.ai/" + url, headers=_UA)
+    with urllib.request.urlopen(req, timeout=max(timeout, 35)) as r:
+        txt = r.read().decode("utf-8", "replace")
+    i = txt.find("{")
+    if i < 0:
+        raise ValueError("no json from proxy")
+    return _json.loads(txt[i:])
+
+
 def piped_streams(vid: str):
     """Return raw piped stream json from the first healthy instance, or None."""
     for base in PIPED_INSTANCES:
@@ -255,7 +271,7 @@ def piped_streams(vid: str):
             if _piped_ok.get(base) is False:
                 continue
         try:
-            d = _get_json(f"{base}/streams/{vid}", timeout=20)
+            d = _get_json_any(f"{base}/streams/{vid}", timeout=20)
             if d.get("videoStreams") or d.get("audioStreams"):
                 with _piped_lock:
                     _piped_ok[base] = True
@@ -580,5 +596,25 @@ def probe():
             out[base] = {"ok": False, "err": type(e).__name__ + ": " + str(e)[:80]}
     return out
 
+
+
+ALLOWED_PROBE_HOSTS = ("ducks.party", "googlevideo.com")
+
+
+@app.get("/api/_fetch")
+def fetch_probe(url: str):
+    """Diagnostic: can this host reach a given media/api URL? Whitelisted hosts only."""
+    host = urllib.parse.urlparse(url).hostname or ""
+    if not any(host.endswith(h) for h in ALLOWED_PROBE_HOSTS):
+        return {"ok": False, "err": "host not allowed"}
+    t0 = time.time()
+    try:
+        req = urllib.request.Request(url, headers=_UA)
+        with urllib.request.urlopen(req, timeout=25) as r:
+            head = r.read(1024)
+            return {"ok": True, "status": r.status, "ctype": r.headers.get("content-type"),
+                    "head": head[:60].decode("latin-1"), "ms": int((time.time() - t0) * 1000)}
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "err": type(e).__name__ + ": " + str(e)[:120]}
 
 app.mount("/", StaticFiles(directory=str(BASE / "web"), html=True), name="web")
