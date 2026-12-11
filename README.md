@@ -1,13 +1,7 @@
----
-title: Tito DL
-emoji: 🔥
-colorFrom: indigo
-colorTo: pink
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # Tito DL
 
-موقع تحميل فيديوهات من كل المنصات — واجهة عربية نيون + باك إند yt-dlp.
+Tito DL — video downloader (Arabic, neon UI) + yt-dlp backend.
+
+- Frontend: web/index.html
+- Backend: app.py (FastAPI + yt-dlp + ffmpeg)
+- Deploy: Docker on Render (free instance)
