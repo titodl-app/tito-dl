@@ -266,9 +266,9 @@ function renderResult(d){
   $('#qnote').textContent = d.videos.length ? 'أعلى جودة متاحة: ' + d.videos[0].label : 'صوت فقط';
 
   const opts = [...d.videos.map(v => ({
-    key: v.key, label: v.label, tag: v.tag, sub: [v.size ? v.size+' ميجا' : '', v.fps ? v.fps+'fps' : '', v.note].filter(Boolean).join(' • '), kind:'video'
+    key: v.key, label: v.label, tag: v.tag, sub: [v.size || '', v.fps ? v.fps+'fps' : '', v.note].filter(Boolean).join(' • '), kind:'video'
   })), ...d.audio.map(a => ({
-    key: a.key, label: a.label, tag: a.tag, sub: [a.size ? a.size+' ميجا' : '', a.note].filter(Boolean).join(' • '), kind:'audio'
+    key: a.key, label: a.label, tag: a.tag, sub: [a.size || '', a.note].filter(Boolean).join(' • '), kind:'audio'
   }))];
 
   if(!opts.length){ showAlert('مفيش جودات متاحة للفيديو ده.'); return; }
