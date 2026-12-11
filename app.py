@@ -67,6 +67,7 @@ ERR = {
     "big": "حجم الملف أكبر من الحد المسموح.",
     "net": "المنصة مش بترد على السيرفر دلوقتي. جرب تاني بعد شوية.",
     "yt_blocked": "يوتيوب مش مدعوم على الموقع دلوقتي — بيتنقل لتطبيق الموبايل. جرّب تيك توك أو فيسبوك أو X أو ساوند كلاود، دول شغالين عادي.",
+    "fb_share": "لينك المشاركة ده مش بيفتح من غير حساب. افتح الفيديو نفسه في فيسبوك وانسخ اللينك المباشر (اللي فيه watch/?v= أو /videos/) وجربه.",
     "unknown": "حصلت مشكلة وأنا بجيب الفيديو. جرب لينك تاني أو بعد شوية.",
 }
 
@@ -470,6 +471,38 @@ def proxied_download(url: str, key: str, title: str):
     return piped_download(url, "piped:mp3" if fmt_key in ("mp3", "m4a") else "piped:v:18:x", title)
 
 
+
+def fb_candidates(url: str):
+    """Facebook share links: follow the redirect and offer plain video URLs."""
+    low = url.lower()
+    if "facebook.com" not in low and "fb.watch" not in low:
+        return []
+    out = []
+    final = url
+    try:
+        req = urllib.request.Request(url, headers=_UA)
+        with urllib.request.urlopen(req, timeout=10) as r:
+            final = r.geturl() or url
+    except Exception:
+        pass
+    for u in (final, url):
+        if u and u not in out:
+            out.append(u)
+    ids = []
+    for src in (final, url):
+        for pat in (r"[?&]v=(\d{6,})", r"/videos/(\d{6,})", r"/reel/(\d{6,})"):
+            m = re.search(pat, src or "")
+            if m and m.group(1) not in ids:
+                ids.append(m.group(1))
+    for vid in ids:
+        for base in ("https://www.facebook.com/watch/?v=", "https://m.facebook.com/watch/?v=",
+                     "https://mbasic.facebook.com/watch/?v="):
+            cu = base + vid
+            if cu not in out:
+                out.append(cu)
+    return out[:6]
+
+
 # ---------------------------------------------------------------- result cache
 _cache = {}
 _cache_lock = threading.Lock()
@@ -557,6 +590,17 @@ async def resolve(request: Request):
             return payload
         return err("yt_blocked")
 
+    if "facebook.com" in url or "fb.watch" in url:
+        for cand in fb_candidates(url):
+            try:
+                with yt_dlp.YoutubeDL(base_opts()) as ydl:
+                    probe = ydl.extract_info(cand, download=False)
+                if probe and (probe.get("formats") or probe.get("url")):
+                    url = cand
+                    break
+            except Exception:
+                continue
+
     opts = base_opts()
     info = None
     failure = None
@@ -567,6 +611,8 @@ async def resolve(request: Request):
         failure = e
 
     if info is None:
+        if "facebook.com" in url or "fb.watch" in url:
+            return err("fb_share", str(failure))
         return err(classify(str(failure)), str(failure))
 
     if info.get("_type") == "playlist":
