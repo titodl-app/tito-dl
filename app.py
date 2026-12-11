@@ -371,16 +371,35 @@ def _cached_proxy():
     return ""
 
 
-def proxied_extract(url: str, tries: int = 4):
+def warm_proxy_cache():
+    """Background: find one proxy that can talk to YouTube, so user requests stay fast."""
+    while True:
+        if not _cached_proxy():
+            for p in PROXY_POOL[:6]:
+                opts = base_opts()
+                opts.update({"proxy": "http://" + p, "socket_timeout": 20, "retries": 0})
+                try:
+                    with yt_dlp.YoutubeDL(opts) as ydl:
+                        info = ydl.extract_info("https://www.youtube.com/watch?v=aqz-KE-bpKQ", download=False)
+                    if info and info.get("formats"):
+                        _remember_proxy(p)
+                        break
+                except Exception:
+                    continue
+        time.sleep(300)
+
+
+threading.Thread(target=warm_proxy_cache, daemon=True).start()
+
+
+def proxied_extract(url: str, tries: int = 2):
     """Extract YouTube info through a free proxy so the request comes from a residential-ish IP."""
-    order = []
     c = _cached_proxy()
-    if c:
-        order.append(c)
-    order += [p for p in PROXY_POOL if p != c][:tries]
-    for p in order:
+    if not c:
+        return None, None
+    for p in [c]:
         opts = base_opts()
-        opts.update({"proxy": "http://" + p, "socket_timeout": 8, "retries": 0})
+        opts.update({"proxy": "http://" + p, "socket_timeout": 15, "retries": 0})
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
                 info = ydl.extract_info(url, download=False)
