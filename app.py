@@ -240,7 +240,14 @@ _piped_lock = threading.Lock()
 
 
 def youtube_id(url: str):
-    m = re.search(r"(?:v=|/shorts/|/live/|youtu\.be/|/embed/)([A-Za-z0-9_-]{11})", url)
+    """Only real YouTube URLs. Facebook/X also use ?v=, so the host must match."""
+    try:
+        host = (urllib.parse.urlparse(url).hostname or "").lower()
+    except Exception:
+        return None
+    if not (host == "youtu.be" or host.endswith("youtube.com") or host.endswith("youtube-nocookie.com")):
+        return None
+    m = re.search(r"(?:v=|/shorts/|/live/|youtu\.be/|/embed/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])", url)
     return m.group(1) if m else None
 
 
