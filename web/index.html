@@ -1,0 +1,400 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05060f">
+<title>TITO DL — تحميل فيديوهات من كل المنصات</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{background:#05060f;font-family:'Tajawal',sans-serif;color:#fff;position:relative;overflow-x:hidden;
+  padding-bottom:env(safe-area-inset-bottom)}
+.bg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.glow-a{position:absolute;width:520px;height:520px;right:-190px;top:-230px;border-radius:50%;
+  background:radial-gradient(circle,rgba(0,229,255,.45),rgba(0,229,255,0) 62%)}
+.glow-b{position:absolute;width:560px;height:560px;left:-230px;top:120px;border-radius:50%;
+  background:radial-gradient(circle,rgba(178,60,255,.38),rgba(178,60,255,0) 64%)}
+.glow-c{position:absolute;width:420px;height:420px;right:-120px;bottom:-160px;border-radius:50%;
+  background:radial-gradient(circle,rgba(0,229,255,.20),rgba(0,229,255,0) 65%)}
+.grid{position:absolute;left:-40%;right:-40%;bottom:-60px;height:300px;
+  background:
+    repeating-linear-gradient(to right,rgba(0,229,255,.16) 0 1px,transparent 1px 56px),
+    repeating-linear-gradient(to bottom,rgba(0,229,255,.16) 0 1px,transparent 1px 46px);
+  transform:perspective(300px) rotateX(64deg);transform-origin:bottom center;
+  -webkit-mask-image:linear-gradient(to top,#000 0%,transparent 78%);
+  mask-image:linear-gradient(to top,#000 0%,transparent 78%)}
+.wrap{position:relative;z-index:3;max-width:520px;margin:0 auto;padding:0 16px 26px}
+
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 2px 0}
+.brand{display:flex;align-items:center;gap:9px}
+.logo{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(140deg,#00e5ff,#7b2cff 65%,#ff3ca6);
+  box-shadow:0 0 22px rgba(0,229,255,.45),0 0 40px rgba(178,60,255,.30)}
+.bname{font-family:'Cairo',sans-serif;font-weight:900;font-size:19px;letter-spacing:2.5px;line-height:1}
+.bsub{font-size:8px;letter-spacing:3.2px;color:#7f8aa8;margin-top:3px;font-weight:700}
+.tag{font-size:10.5px;color:#9fb0d0;border:1px solid rgba(255,255,255,.14);
+  background:rgba(255,255,255,.05);padding:6px 10px;border-radius:999px}
+
+.hero{padding-top:18px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:#8ff6ff;
+  border:1px solid rgba(0,229,255,.30);background:rgba(0,229,255,.08);
+  padding:6px 11px;border-radius:999px}
+h1{font-family:'Cairo',sans-serif;font-weight:900;font-size:34px;line-height:1.2;margin-top:12px;letter-spacing:-.4px}
+h1 .grad{background:linear-gradient(95deg,#00e5ff,#a86bff 55%,#ff4fa3);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{font-size:13px;color:#98a2bd;margin-top:8px;line-height:1.6;font-weight:500}
+
+.inputbar{margin-top:14px;display:flex;align-items:center;gap:8px;min-height:64px;padding:7px;
+  border-radius:20px;border:1px solid rgba(255,255,255,.13);
+  background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.028));
+  box-shadow:0 18px 40px -18px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.10)}
+.inputbar input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;
+  font-family:'Tajawal',sans-serif;font-size:13.5px;padding:0 8px;direction:ltr;text-align:right}
+.inputbar input::placeholder{color:#8a93ad;direction:rtl;text-align:right}
+.paste{height:38px;padding:0 13px;border-radius:12px;font-size:11.5px;font-weight:700;color:#cfe0ff;
+  background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);flex:0 0 auto}
+.cta{width:50px;height:50px;border-radius:15px;display:grid;place-items:center;border:0;flex:0 0 auto;
+  background:linear-gradient(140deg,#00e5ff,#6a2dff 70%,#ff3ca6);
+  box-shadow:0 8px 26px rgba(90,40,255,.55),inset 0 1px 0 rgba(255,255,255,.45)}
+.cta:disabled{opacity:.55}
+.meta-row{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:10.5px;color:#7c86a4;font-weight:500;flex-wrap:wrap}
+.meta-row i{width:3px;height:3px;border-radius:50%;background:#3d4a6b;display:inline-block}
+.meta-row b{color:#a9b6d6;font-weight:700}
+
+.sec-t{display:flex;align-items:center;justify-content:space-between;margin:16px 2px 8px}
+.sec-t span{font-size:12px;font-weight:800;color:#c9d4ee}
+.sec-t em{font-size:10px;color:#6d7796;font-style:normal}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:6px;height:34px;padding:0 10px;border-radius:11px;
+  background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09)}
+.chip .bd{width:18px;height:18px;border-radius:6px;display:grid;place-items:center;
+  font-family:'Cairo',sans-serif;font-size:8px;font-weight:900;color:#fff}
+.chip .nm{font-size:11px;font-weight:600;color:#c2cbe4;white-space:nowrap}
+
+/* result */
+.card{margin-top:14px;border-radius:20px;padding:12px;
+  background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.03));
+  border:1px solid rgba(255,255,255,.10);box-shadow:0 20px 50px -25px rgba(0,0,0,.9)}
+.hidden{display:none!important}
+.media{display:flex;gap:11px;align-items:center}
+.thumb{width:88px;height:56px;border-radius:12px;object-fit:cover;flex:0 0 auto;
+  background:linear-gradient(140deg,#1b2340,#2a1c4d);border:1px solid rgba(255,255,255,.12)}
+.mi{flex:1;min-width:0}
+.mtitle{font-size:13px;font-weight:800;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mmeta{font-size:10.5px;color:#8b95b3;margin-top:4px;font-weight:500}
+.qhead{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 8px}
+.qhead b{font-size:12px;color:#c9d4ee}
+.qhead span{font-size:10px;color:#6d7796}
+.qgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.qopt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 12px;border-radius:14px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);text-align:right;color:#fff}
+.qopt.on{background:linear-gradient(135deg,rgba(0,229,255,.22),rgba(123,44,255,.28));
+  border-color:rgba(0,229,255,.55);box-shadow:0 0 0 1px rgba(0,229,255,.25),0 8px 24px -12px rgba(0,229,255,.6)}
+.qopt .ql{font-family:'Cairo',sans-serif;font-weight:800;font-size:14px}
+.qopt .qs{font-size:9.5px;color:#8b95b3;margin-top:2px}
+.qopt .qb{font-size:8.5px;font-weight:800;padding:3px 7px;border-radius:99px;
+  background:rgba(0,229,255,.16);color:#8ff6ff;white-space:nowrap}
+.qopt.on .qb{background:#00e5ff;color:#04061a}
+.dlbtn{margin-top:12px;width:100%;height:52px;border:0;border-radius:16px;font-family:'Cairo',sans-serif;
+  font-weight:900;font-size:16px;color:#04061a;display:flex;align-items:center;justify-content:center;gap:8px;
+  background:linear-gradient(135deg,#00e5ff,#7b2cff 75%,#ff3ca6);
+  box-shadow:0 12px 30px -12px rgba(90,40,255,.85)}
+.dlbtn:disabled{opacity:.6}
+.pbar{height:8px;border-radius:99px;background:rgba(255,255,255,.10);margin-top:10px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;border-radius:99px;
+  background:linear-gradient(90deg,#00e5ff,#8b3cff);box-shadow:0 0 12px rgba(0,229,255,.7);transition:width .2s}
+.pinfo{display:flex;justify-content:space-between;font-size:10px;color:#8b95b3;margin-top:6px}
+
+.alert{margin-top:12px;border-radius:14px;padding:11px 12px;font-size:12px;line-height:1.6;
+  background:rgba(255,77,109,.10);border:1px solid rgba(255,77,109,.35);color:#ffb3c1}
+.alert.ok{background:rgba(34,229,138,.10);border-color:rgba(34,229,138,.35);color:#8ff0bd}
+
+.dlist{margin-top:8px}
+.ditem{display:flex;gap:10px;align-items:center;padding:10px;border-radius:16px;margin-bottom:8px;
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025));
+  border:1px solid rgba(255,255,255,.085)}
+.dthumb{width:42px;height:42px;border-radius:11px;flex:0 0 auto;display:grid;place-items:center;
+  background:linear-gradient(140deg,#00e5ff,#7b2cff);font-family:'Cairo',sans-serif;font-weight:900;font-size:10px;color:#04061a}
+.dbody{flex:1;min-width:0}
+.dtitle{font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dmeta{font-size:9.5px;color:#7c86a4;margin-top:3px}
+.dbar{height:5px;border-radius:99px;background:rgba(255,255,255,.10);margin-top:6px;overflow:hidden}
+.dbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#00e5ff,#8b3cff)}
+.dstate{flex:0 0 auto;text-align:center;font-size:10px;font-weight:900;color:#8ff6ff;min-width:44px}
+.empty{text-align:center;font-size:11px;color:#6d7796;padding:14px 0}
+footer{margin-top:18px;text-align:center;font-size:9.5px;color:#5f6a87;letter-spacing:.4px}
+footer b{color:#9fb0d0;font-weight:800;letter-spacing:1.4px}
+.spin{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;
+  animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(min-width:520px){h1{font-size:38px}}
+</style>
+</head>
+<body>
+<div class="bg"><div class="glow-a"></div><div class="glow-b"></div><div class="glow-c"></div><div class="grid"></div></div>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M12 3v11m0 0l-4.2-4.2M12 14l4.2-4.2" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17.5v1.2A2.3 2.3 0 006.3 21h11.4a2.3 2.3 0 002.3-2.3v-1.2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+      </div>
+      <div><div class="bname">TITO</div><div class="bsub">DOWNLOADER</div></div>
+    </div>
+    <div class="tag">by Ahmed Tito</div>
+  </header>
+
+  <div class="hero">
+    <div class="pill"><svg width="11" height="11" viewBox="0 0 24 24" fill="#8ff6ff"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg> أسرع محمّل فيديو عربي</div>
+    <h1>حمّل أي فيديو<br><span class="grad">بأعلى جودة</span></h1>
+    <p>الصق لينك الفيديو، اختار الجودة، والملف ينزل على جهازك على طول.</p>
+  </div>
+
+  <div class="inputbar">
+    <button class="cta" id="go" aria-label="تحميل">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none"><path d="M12 3v11m0 0l-4.4-4.4M12 14l4.4-4.4" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17.5v1.2A2.3 2.3 0 006.3 21h11.4a2.3 2.3 0 002.3-2.3v-1.2" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>
+    </button>
+    <button class="paste" id="paste">لصق</button>
+    <input id="url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="الصق لينك الفيديو هنا…">
+  </div>
+  <div class="meta-row"><b>بدون إعلانات</b><i></i><b>بدون علامة مائية</b><i></i>كل الجودات المتاحة</div>
+
+  <div class="sec-t"><span>المنصات المدعومة</span><em id="platcount"></em></div>
+  <div class="chips" id="chips"></div>
+
+  <div id="alert" class="alert hidden"></div>
+
+  <div id="result" class="card hidden">
+    <div class="media">
+      <img class="thumb" id="thumb" alt="">
+      <div class="mi">
+        <div class="mtitle" id="rtitle"></div>
+        <div class="mmeta" id="rmeta"></div>
+      </div>
+    </div>
+    <div class="qhead"><b>اختار الجودة</b><span id="qnote"></span></div>
+    <div class="qgrid" id="qgrid"></div>
+    <button class="dlbtn" id="dl">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3v11m0 0l-4.4-4.4M12 14l4.4-4.4" stroke="#04061a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17.5v1.2A2.3 2.3 0 006.3 21h11.4a2.3 2.3 0 002.3-2.3v-1.2" stroke="#04061a" stroke-width="2.6" stroke-linecap="round"/></svg>
+      حمّل الآن
+    </button>
+    <div class="pbar hidden" id="pbar"><i id="pfill"></i></div>
+    <div class="pinfo hidden" id="pinfo"><span id="ptext"></span><span id="pspeed"></span></div>
+  </div>
+
+  <div class="sec-t" style="margin-top:16px"><span>التحميلات</span><em id="dcount"></em></div>
+  <div class="dlist" id="dlist"><div class="empty" id="dempty">لسه مفيش تحميلات — ابدأ بأول لينك 👆</div></div>
+
+  <footer>صُنع بواسطة <b>AHMED TITO</b> — TITO DL</footer>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const PLATFORMS = [
+  {n:'يوتيوب', b:'YT', c:'#ff2d2d'},
+  {n:'تيك توك', b:'TT', c:'#111'},
+  {n:'إنستجرام', b:'IG', c:'linear-gradient(140deg,#f9ce34,#ee2a7b 55%,#6228d7)'},
+  {n:'فيسبوك', b:'FB', c:'#1877f2'},
+  {n:'إكس', b:'X', c:'#000'},
+  {n:'ساوند كلاود', b:'SC', c:'#ff5500'},
+  {n:'ريديت', b:'RD', c:'#ff4500'},
+  {n:'فيميو', b:'VM', c:'#1ab7ea'},
+  {n:'ديلي موشن', b:'DM', c:'#0d0d2b'},
+  {n:'تويتش', b:'TW', c:'#9146ff'},
+];
+$('#chips').innerHTML = PLATFORMS.map(p =>
+  `<div class="chip"><span class="bd" style="background:${p.c}">${p.b}</span><span class="nm">${p.n}</span></div>`).join('');
+$('#platcount').textContent = PLATFORMS.length + '+ منصة';
+
+let state = {info:null, sel:null, busy:false};
+const downloads = [];
+
+function showAlert(msg, ok){
+  const el = $('#alert');
+  el.textContent = msg;
+  el.className = 'alert' + (ok ? ' ok' : '');
+  el.classList.remove('hidden');
+}
+function hideAlert(){ $('#alert').classList.add('hidden'); }
+
+function fmtDur(s){
+  if(!s) return '';
+  s = Math.round(s);
+  const h = Math.floor(s/3600), m = Math.floor(s%3600/60), sec = s%60;
+  return (h? h+':' : '') + String(m).padStart(h?2:1,'0') + ':' + String(sec).padStart(2,'0');
+}
+function fmtSize(v, unit){
+  if(!v) return '';
+  if(typeof v === 'number') return v.toFixed(1) + ' ' + unit;
+  return v + ' ' + unit;
+}
+
+async function resolve(){
+  const url = $('#url').value.trim();
+  if(!url){ showAlert('الصق لينك الفيديو الأول.'); return; }
+  if(!/^https?:\/\//i.test(url)){ showAlert('اللينك لازم يبدأ بـ http أو https.'); return; }
+  hideAlert();
+  $('#result').classList.add('hidden');
+  $('#go').disabled = true;
+  $('#go').innerHTML = '<div class="spin"></div>';
+  try{
+    const r = await fetch('/api/resolve', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({url})
+    });
+    const d = await r.json();
+    if(!d.ok){ showAlert(d.message || 'حصلت مشكلة.'); return; }
+    state.info = d;
+    renderResult(d);
+  }catch(e){
+    showAlert('مش قادر أوصل للسيرفر. اتأكد من النت وجرب تاني.');
+  }finally{
+    $('#go').disabled = false;
+    $('#go').innerHTML = '<svg width="23" height="23" viewBox="0 0 24 24" fill="none"><path d="M12 3v11m0 0l-4.4-4.4M12 14l4.4-4.4" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17.5v1.2A2.3 2.3 0 006.3 21h11.4a2.3 2.3 0 002.3-2.3v-1.2" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>';
+  }
+}
+
+function renderResult(d){
+  $('#result').classList.remove('hidden');
+  $('#rtitle').textContent = d.title;
+  const bits = [d.platform, d.uploader, fmtDur(d.duration)].filter(Boolean);
+  $('#rmeta').textContent = bits.join(' • ');
+  const th = $('#thumb');
+  if(d.thumb){ th.src = d.thumb; th.style.display=''; } else { th.removeAttribute('src'); th.style.display='none'; }
+  $('#qnote').textContent = d.videos.length ? 'أعلى جودة متاحة: ' + d.videos[0].label : 'صوت فقط';
+
+  const opts = [...d.videos.map(v => ({
+    key: v.key, label: v.label, tag: v.tag, sub: [v.size ? v.size+' ميجا' : '', v.fps ? v.fps+'fps' : '', v.note].filter(Boolean).join(' • '), kind:'video'
+  })), ...d.audio.map(a => ({
+    key: a.key, label: a.label, tag: a.tag, sub: [a.size ? a.size+' ميجا' : '', a.note].filter(Boolean).join(' • '), kind:'audio'
+  }))];
+
+  if(!opts.length){ showAlert('مفيش جودات متاحة للفيديو ده.'); return; }
+  state.sel = opts[0];
+  $('#qgrid').innerHTML = opts.map((o,i) =>
+    `<button class="qopt${i===0?' on':''}" data-i="${i}">
+       <div><div class="ql">${o.label}</div><div class="qs">${o.sub||''}</div></div>
+       <div class="qb">${o.tag}</div>
+     </button>`).join('');
+  [...document.querySelectorAll('.qopt')].forEach(btn => {
+    btn.onclick = () => {
+      [...document.querySelectorAll('.qopt')].forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      state.sel = opts[+btn.dataset.i];
+    };
+  });
+  $('#result').scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+function addDownload(entry){
+  downloads.unshift(entry);
+  renderDownloads();
+}
+function renderDownloads(){
+  const box = $('#dlist');
+  $('#dcount').textContent = downloads.length ? downloads.length + ' ملف' : '';
+  if(!downloads.length){ box.innerHTML = '<div class="empty" id="dempty">لسه مفيش تحميلات — ابدأ بأول لينك 👆</div>'; return; }
+  box.innerHTML = downloads.map((d,i) => `
+    <div class="ditem">
+      <div class="dthumb" style="background:${d.state==='done'?'linear-gradient(140deg,#22e58a,#7dffb8)':d.state==='error'?'linear-gradient(140deg,#ff4d6d,#ff9a3c)':'linear-gradient(140deg,#00e5ff,#7b2cff)'}">${d.label}</div>
+      <div class="dbody">
+        <div class="dtitle">${d.title}</div>
+        <div class="dmeta">${d.meta}</div>
+        <div class="dbar"><i style="width:${d.pct||0}%"></i></div>
+      </div>
+      <div class="dstate">${d.state==='done'?'تم ✓':d.state==='error'?'فشل':(d.pct||0)+'%'}</div>
+    </div>`).join('');
+}
+
+function download(){
+  if(!state.info || !state.sel || state.busy) return;
+  const sel = state.sel;
+  const title = state.info.title;
+  const entry = {
+    label: sel.label, title: title, meta: sel.tag + ' • ' + (sel.sub||''), pct: 0, state:'run'
+  };
+  addDownload(entry);
+  state.busy = true;
+  $('#dl').disabled = true;
+  $('#pbar').classList.remove('hidden');
+  $('#pinfo').classList.remove('hidden');
+  $('#pfill').style.width = '0%';
+  $('#ptext').textContent = 'جاري التجهيز…';
+  $('#pspeed').textContent = '';
+
+  const q = new URLSearchParams({url: state.info.url, key: sel.key, title: title});
+  const xhr = new XMLHttpRequest();
+  xhr.open('GET', '/api/download?' + q.toString());
+  xhr.responseType = 'blob';
+  const started = Date.now();
+  xhr.onprogress = (e) => {
+    if(!e.lengthComputable) { $('#ptext').textContent = 'جاري التحميل…'; return; }
+    const pct = Math.round(e.loaded / e.total * 100);
+    entry.pct = pct; entry.state = 'run';
+    const secs = Math.max(1,(Date.now()-started)/1000);
+    const speed = (e.loaded/1048576/secs).toFixed(1);
+    $('#pfill').style.width = pct + '%';
+    $('#ptext').textContent = pct + '% — ' + (e.loaded/1048576).toFixed(1) + ' من ' + (e.total/1048576).toFixed(1) + ' ميجا';
+    $('#pspeed').textContent = speed + ' ميجا/ث';
+    renderDownloads();
+  };
+  xhr.onload = () => {
+    state.busy = false;
+    $('#dl').disabled = false;
+    if(xhr.status !== 200){
+      let msg = 'التحميل فشل. جرب تاني.';
+      try{ const j = JSON.parse(new Blob([xhr.response]).toString ? '' : ''); }catch(e){}
+      try{
+        const text = xhr.response && xhr.response.text ? '' : '';
+      }catch(e){}
+      entry.state='error'; entry.pct=100; renderDownloads();
+      showAlert(msg);
+      $('#pbar').classList.add('hidden'); $('#pinfo').classList.add('hidden');
+      return;
+    }
+    const blob = xhr.response;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const ext = (blob.type && blob.type.includes('audio')) ? 'mp3' : 'mp4';
+    a.href = url;
+    a.download = (title.replace(/[\\/:*?"<>|]+/g,'_').slice(0,60) || 'video') + '.' + ext;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 60000);
+    entry.state = 'done'; entry.pct = 100;
+    entry.meta = sel.tag + ' • ' + (blob.size/1048576).toFixed(1) + ' ميجا • اتحفظ';
+    renderDownloads();
+    $('#pfill').style.width = '100%';
+    $('#ptext').textContent = 'خلص — الملف نزل على جهازك ✓';
+    $('#pspeed').textContent = '';
+    showAlert('تم التحميل بنجاح ✓ لو الملف مش ظاهر في التنزيلات، افتح إعدادات المتصفح واسمح بالتنزيل.', true);
+    setTimeout(()=>{ $('#pbar').classList.add('hidden'); $('#pinfo').classList.add('hidden'); }, 2500);
+  };
+  xhr.onerror = () => {
+    state.busy = false; $('#dl').disabled = false;
+    entry.state='error'; renderDownloads();
+    showAlert('التحميل اتقطع. جرب تاني أو اختار جودة أقل.');
+    $('#pbar').classList.add('hidden'); $('#pinfo').classList.add('hidden');
+  };
+  xhr.send();
+}
+
+$('#go').onclick = resolve;
+$('#dl').onclick = download;
+$('#url').addEventListener('keydown', e => { if(e.key === 'Enter') resolve(); });
+$('#paste').onclick = async () => {
+  try{
+    const t = await navigator.clipboard.readText();
+    if(t){ $('#url').value = t.trim(); resolve(); }
+  }catch(e){
+    $('#url').focus();
+    showAlert('المتصفح مش سامح باللصق التلقائي — الصق اللينك بإيدك في الخانة.');
+  }
+};
+fetch('/api/health').then(r=>r.json()).then(d=>{
+  if(!d.ok) showAlert('السيرفر مش جاهز دلوقتي.');
+}).catch(()=>{});
+</script>
+</body>
+</html>
