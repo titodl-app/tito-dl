@@ -389,11 +389,16 @@ def warm_proxy_cache():
         time.sleep(300)
 
 
-threading.Thread(target=warm_proxy_cache, daemon=True).start()
+# The free instance has 0.1 CPU: a background yt-dlp scan starves the event loop and
+# makes the service look down. Off unless explicitly enabled.
+if os.environ.get("TITO_PROXY", "") == "1":
+    threading.Thread(target=warm_proxy_cache, daemon=True).start()
 
 
 def proxied_extract(url: str, tries: int = 2):
     """Extract YouTube info through a free proxy so the request comes from a residential-ish IP."""
+    if os.environ.get("TITO_PROXY", "") != "1":
+        return None, None
     c = _cached_proxy()
     if not c:
         return None, None
