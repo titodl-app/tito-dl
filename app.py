@@ -66,6 +66,7 @@ ERR = {
     "toolong": "الفيديو أطول من الحد المسموح.",
     "big": "حجم الملف أكبر من الحد المسموح.",
     "net": "المنصة مش بترد على السيرفر دلوقتي. جرب تاني بعد شوية.",
+    "yt_blocked": "يوتيوب حاجب المصادر المجانية دلوقتي (السيرفرات البديلة والبروكسيات). جرب تاني بعد دقايق — باقي المنصات شغالة عادي.",
     "unknown": "حصلت مشكلة وأنا بجيب الفيديو. جرب لينك تاني أو بعد شوية.",
 }
 
@@ -389,22 +390,21 @@ def warm_proxy_cache():
         time.sleep(300)
 
 
-# The free instance has 0.1 CPU: a background yt-dlp scan starves the event loop and
-# makes the service look down. Off unless explicitly enabled.
-if os.environ.get("TITO_PROXY", "") == "1":
-    threading.Thread(target=warm_proxy_cache, daemon=True).start()
+# NOTE: no background scanning thread on purpose. On a 0.1 CPU free instance it
+# starves the event loop and makes the service look down. Proxies are tried lazily
+# inside a request, with a hard bound.
 
 
-def proxied_extract(url: str, tries: int = 2):
+def proxied_extract(url: str, tries: int = 3):
     """Extract YouTube info through a free proxy so the request comes from a residential-ish IP."""
-    if os.environ.get("TITO_PROXY", "") != "1":
-        return None, None
+    order = []
     c = _cached_proxy()
-    if not c:
-        return None, None
-    for p in [c]:
+    if c:
+        order.append(c)
+    order += [p for p in PROXY_POOL if p != c][:tries]
+    for p in order:
         opts = base_opts()
-        opts.update({"proxy": "http://" + p, "socket_timeout": 15, "retries": 0})
+        opts.update({"proxy": "http://" + p, "socket_timeout": 10, "retries": 0})
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
                 info = ydl.extract_info(url, download=False)
@@ -457,6 +457,29 @@ def proxied_download(url: str, key: str, title: str):
     return piped_download(url, "piped:mp3" if fmt_key in ("mp3", "m4a") else "piped:v:18:x", title)
 
 
+# ---------------------------------------------------------------- result cache
+_cache = {}
+_cache_lock = threading.Lock()
+CACHE_TTL = 1800
+
+
+def cache_get(key):
+    with _cache_lock:
+        v = _cache.get(key)
+        if v and time.time() - v[0] < CACHE_TTL:
+            return v[1]
+        if v:
+            _cache.pop(key, None)
+    return None
+
+
+def cache_set(key, value):
+    with _cache_lock:
+        if len(_cache) > 80:
+            _cache.clear()
+        _cache[key] = (time.time(), value)
+
+
 # ---------------------------------------------------------------- routes
 @app.get("/api/health")
 def health():
@@ -477,9 +500,14 @@ async def resolve(request: Request):
     if not re.match(r"^https?://", url):
         return err("unsupported", "not a url", 400)
 
-    # YouTube: full-quality extraction through a free proxy first, 360p mirror second
+    # YouTube: normalise the link, then proxy -> mirror. yt-dlp direct is useless here
+    # (datacenter IP is always bot-checked), so it is skipped entirely.
     vid = youtube_id(url)
     if vid:
+        url = f"https://www.youtube.com/watch?v={vid}"
+        hit = cache_get(url)
+        if hit:
+            return hit
         info_px, used = proxied_extract(url)
         if info_px:
             info = info_px
@@ -493,7 +521,7 @@ async def resolve(request: Request):
                     f["note"] = "أعلى جودة (سيرفر بديل)"
                 for a in formats["audio"]:
                     a["key"] = f"px:{used}:{a['key']}"
-                return {
+                payload = {
                     "ok": True,
                     "id": uuid.uuid4().hex[:10],
                     "url": url,
@@ -508,9 +536,13 @@ async def resolve(request: Request):
                     "audio": formats["audio"],
                     "fallback": False,
                 }
+                cache_set(url, payload)
+                return payload
         payload = piped_payload(url, vid)
         if payload:
+            cache_set(url, payload)
             return payload
+        return err("yt_blocked")
 
     opts = base_opts()
     info = None
