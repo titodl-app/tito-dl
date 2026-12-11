@@ -124,12 +124,15 @@ def base_opts() -> dict:
 
 
 def human_size(n):
+    """Return a ready-to-show Arabic size string, e.g. '3.2 ميجا'."""
     if not n:
         return None
-    for unit in ("B", "KB", "MB", "GB"):
-        if n < 1024 or unit == "GB":
-            return round(n, 1) if unit != "B" else int(n)
-        n /= 1024.0
+    n = float(n)
+    if n >= 1024 ** 3:
+        return f"{n / 1024 ** 3:.1f} جيجا"
+    if n >= 1024 ** 2:
+        return f"{n / 1024 ** 2:.1f} ميجا"
+    return f"{max(1, round(n / 1024))} كيلو"
 
 
 def pick_formats(info: dict) -> dict:
@@ -214,11 +217,19 @@ def pick_formats(info: dict) -> dict:
 # ---------------------------------------------------------------- piped fallback (YouTube)
 PIPED_INSTANCES = [
     "https://pipedapi.ducks.party",
+    "https://pipedapi.reallyaweso.me",
+    "https://pipedapi.owo.si",
     "https://pipedapi.adminforge.de",
     "https://pipedapi.kavin.rocks",
     "https://pipedapi.leptons.xyz",
     "https://api.piped.private.coffee",
     "https://pipedapi.orangenet.cc",
+    "https://piped-api.privacy.com.de",
+    "https://pipedapi.drgns.space",
+    "https://pipedapi.nosebs.ru",
+    "https://pipedapi.phoenixthrush.com",
+    "https://pipedapi.darkness.services",
+    "https://piped-api.codespace.cz",
 ]
 _UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                      "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"}
@@ -334,6 +345,13 @@ async def resolve(request: Request):
     if not re.match(r"^https?://", url):
         return err("unsupported", "not a url", 400)
 
+    # YouTube: try the Piped mirror first (fast, works from datacenter IPs)
+    vid = youtube_id(url)
+    if vid:
+        payload = piped_payload(url, vid)
+        if payload:
+            return payload
+
     opts = base_opts()
     info = None
     failure = None
@@ -344,11 +362,6 @@ async def resolve(request: Request):
         failure = e
 
     if info is None:
-        vid = youtube_id(url)
-        if vid:
-            payload = piped_payload(url, vid)
-            if payload:
-                return payload
         return err(classify(str(failure)), str(failure))
 
     if info.get("_type") == "playlist":
@@ -548,6 +561,24 @@ def _proxy_stream(url: str, filename: str):
     from fastapi.responses import StreamingResponse
     return StreamingResponse(gen(), media_type="application/octet-stream",
                              headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
+
+@app.get("/api/_probe")
+def probe():
+    """Diagnostic: which Piped mirrors answer from this host, and what they return."""
+    out = {}
+    for base in PIPED_INSTANCES:
+        t0 = time.time()
+        try:
+            d = _get_json(f"{base}/streams/aqz-KE-bpKQ", timeout=15)
+            vs = d.get("videoStreams") or []
+            out[base] = {"ok": True, "videos": len(vs), "audio": len(d.get("audioStreams") or []),
+                         "quality": [v.get("quality") for v in vs][:6],
+                         "ms": int((time.time() - t0) * 1000)}
+        except Exception as e:  # noqa: BLE001
+            out[base] = {"ok": False, "err": type(e).__name__ + ": " + str(e)[:80]}
+    return out
 
 
 app.mount("/", StaticFiles(directory=str(BASE / "web"), html=True), name="web")
