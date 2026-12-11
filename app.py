@@ -341,6 +341,98 @@ def piped_payload(url: str, vid: str):
     }
 
 
+
+# ---------------------------------------------------------------- free proxy pool (YouTube)
+# Verified at deploy time by /api/_probe?  Free proxies come and go; the pool is
+# tried in order and a failure just moves to the next one.
+PROXY_POOL = [
+    "1.10.185.111:443", "1.10.248.248:80", "1.20.101.33:80", "102.0.22.52:8080",
+    "102.209.0.138:8080", "102.213.179.194:8081", "102.244.78.61:8081", "102.244.78.61:8082",
+    "102.244.78.61:8083", "102.244.78.61:8084", "102.244.78.61:8086", "102.244.78.61:8089",
+    "103.103.145.13:8080", "103.109.96.57:2610", "103.115.20.34:3127", "103.122.0.52:8181",
+    "103.122.1.188:8181", "103.122.142.174:8080",
+]
+
+
+_px_cache = {"proxy": "", "at": 0.0}
+_px_lock2 = threading.Lock()
+
+
+def _remember_proxy(p: str):
+    with _px_lock2:
+        _px_cache["proxy"] = p
+        _px_cache["at"] = time.time()
+
+
+def _cached_proxy():
+    with _px_lock2:
+        if _px_cache["proxy"] and time.time() - _px_cache["at"] < 600:
+            return _px_cache["proxy"]
+    return ""
+
+
+def proxied_extract(url: str, tries: int = 4):
+    """Extract YouTube info through a free proxy so the request comes from a residential-ish IP."""
+    order = []
+    c = _cached_proxy()
+    if c:
+        order.append(c)
+    order += [p for p in PROXY_POOL if p != c][:tries]
+    for p in order:
+        opts = base_opts()
+        opts.update({"proxy": "http://" + p, "socket_timeout": 8, "retries": 0})
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(url, download=False)
+            if info and info.get("formats"):
+                _remember_proxy(p)
+                return info, p
+        except Exception:
+            continue
+    return None, None
+
+
+def proxied_download(url: str, key: str, title: str):
+    """Download a YouTube format through a proxy (streams are bound to the proxy's IP)."""
+    parts = key.split(":")
+    want_proxy = parts[1] if len(parts) > 1 else ""
+    fmt_key = parts[2] if len(parts) > 2 else "best"
+    order = [want_proxy] + [p for p in PROXY_POOL if p != want_proxy][:6]
+    safe = re.sub(r"[^\w\u0600-\u06FF\- .()]+", "_", title)[:60].strip() or "video"
+
+    for p in order:
+        workdir = TMP / uuid.uuid4().hex[:12]
+        workdir.mkdir(parents=True, exist_ok=True)
+        opts = base_opts()
+        opts.update({
+            "proxy": "http://" + p,
+            "skip_download": False,
+            "outtmpl": str(workdir / "%(title).60B.%(ext)s"),
+            "paths": {"temp": str(workdir)},
+            "format": _fmt_for(fmt_key),
+            "merge_output_format": "mp4",
+            "socket_timeout": 25,
+            "retries": 2,
+            "max_filesize": MAX_FILESIZE,
+        })
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                ydl.download([url])
+        except Exception:
+            shutil.rmtree(workdir, ignore_errors=True)
+            continue
+        files = [f for f in workdir.iterdir() if f.is_file() and not f.name.endswith(".part")]
+        if not files:
+            shutil.rmtree(workdir, ignore_errors=True)
+            continue
+        f = max(files, key=lambda x: x.stat().st_size)
+        return FileResponse(f, media_type="application/octet-stream",
+                            filename=f"{safe}{f.suffix}",
+                            background=BackgroundTask(lambda: shutil.rmtree(workdir, ignore_errors=True)))
+    # last resort: the 360p mirror
+    return piped_download(url, "piped:mp3" if fmt_key in ("mp3", "m4a") else "piped:v:18:x", title)
+
+
 # ---------------------------------------------------------------- routes
 @app.get("/api/health")
 def health():
@@ -361,9 +453,37 @@ async def resolve(request: Request):
     if not re.match(r"^https?://", url):
         return err("unsupported", "not a url", 400)
 
-    # YouTube: try the Piped mirror first (fast, works from datacenter IPs)
+    # YouTube: full-quality extraction through a free proxy first, 360p mirror second
     vid = youtube_id(url)
     if vid:
+        info_px, used = proxied_extract(url)
+        if info_px:
+            info = info_px
+            duration_px = info.get("duration") or 0
+            if duration_px and duration_px > MAX_DURATION:
+                return err("toolong")
+            formats = pick_formats(info)
+            if formats["videos"] or formats["audio"]:
+                for f in formats["videos"]:
+                    f["key"] = f"px:{used}:{f['key']}"
+                    f["note"] = "أعلى جودة (سيرفر بديل)"
+                for a in formats["audio"]:
+                    a["key"] = f"px:{used}:{a['key']}"
+                return {
+                    "ok": True,
+                    "id": uuid.uuid4().hex[:10],
+                    "url": url,
+                    "platform": "يوتيوب",
+                    "title": info.get("title") or "فيديو",
+                    "uploader": info.get("uploader") or "",
+                    "thumb": info.get("thumbnail") or "",
+                    "duration": duration_px,
+                    "duration_text": time.strftime("%H:%M:%S", time.gmtime(duration_px)) if duration_px else "",
+                    "webpage": url,
+                    "videos": formats["videos"],
+                    "audio": formats["audio"],
+                    "fallback": False,
+                }
         payload = piped_payload(url, vid)
         if payload:
             return payload
@@ -429,6 +549,8 @@ def _fmt_for(key: str) -> str:
 def download(url: str = Query(...), key: str = Query("best"), title: str = Query("video")):
     if key.startswith("piped:"):
         return piped_download(url, key, title)
+    if key.startswith("px:"):
+        return proxied_download(url, key, title)
 
     workdir = TMP / uuid.uuid4().hex[:12]
     workdir.mkdir(parents=True, exist_ok=True)
