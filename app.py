@@ -257,7 +257,7 @@ def _get_json_any(url: str, timeout: int = 20):
     except Exception:
         pass
     req = urllib.request.Request("https://r.jina.ai/" + url, headers=_UA)
-    with urllib.request.urlopen(req, timeout=max(timeout, 35)) as r:
+    with urllib.request.urlopen(req, timeout=max(timeout, 12)) as r:
         txt = r.read().decode("utf-8", "replace")
     i = txt.find("{")
     if i < 0:
@@ -272,7 +272,7 @@ def piped_streams(vid: str):
             if _piped_ok.get(base) is False:
                 continue
         try:
-            d = _get_json_any(f"{base}/streams/{vid}", timeout=20)
+            d = _get_json_any(f"{base}/streams/{vid}", timeout=7)
             if d.get("videoStreams") or d.get("audioStreams"):
                 with _piped_lock:
                     _piped_ok[base] = True
@@ -397,14 +397,12 @@ def warm_proxy_cache():
 
 def proxied_extract(url: str, tries: int = 3):
     """Extract YouTube info through a free proxy so the request comes from a residential-ish IP."""
-    order = []
     c = _cached_proxy()
-    if c:
-        order.append(c)
-    order += [p for p in PROXY_POOL if p != c][:tries]
-    for p in order:
+    if not c:
+        return None, None          # no warm proxy: answer fast from the mirror instead
+    for p in [c]:
         opts = base_opts()
-        opts.update({"proxy": "http://" + p, "socket_timeout": 10, "retries": 0})
+        opts.update({"proxy": "http://" + p, "socket_timeout": 8, "retries": 0})
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
                 info = ydl.extract_info(url, download=False)
@@ -794,5 +792,26 @@ def fetch_probe(url: str):
                     "head": head[:60].decode("latin-1"), "ms": int((time.time() - t0) * 1000)}
     except Exception as e:  # noqa: BLE001
         return {"ok": False, "err": type(e).__name__ + ": " + str(e)[:120]}
+
+
+@app.get("/api/warm")
+def warm(tries: int = 2):
+    """Find (or confirm) one working YouTube proxy. Called by the external keep-alive."""
+    if _cached_proxy():
+        info, p = proxied_extract("https://www.youtube.com/watch?v=aqz-KE-bpKQ")
+        if info:
+            return {"ok": True, "proxy": p, "cached": True}
+    for p in PROXY_POOL[:max(1, tries)]:
+        opts = base_opts()
+        opts.update({"proxy": "http://" + p, "socket_timeout": 12, "retries": 0})
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info("https://www.youtube.com/watch?v=aqz-KE-bpKQ", download=False)
+            if info and info.get("formats"):
+                _remember_proxy(p)
+                return {"ok": True, "proxy": p, "cached": False}
+        except Exception:  # noqa: BLE001
+            continue
+    return {"ok": False, "err": "no proxy answered"}
 
 app.mount("/", StaticFiles(directory=str(BASE / "web"), html=True), name="web")
